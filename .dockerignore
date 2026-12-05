@@ -1,0 +1,9 @@
+.env
+.git
+venv/
+.venv/
+__pycache__/
+output/
+*.db
+*.xlsx
+.DS_Store

@@ -43,13 +43,24 @@ python main.py invoice1.pdf invoice2.pdf --excel output/march.xlsx
 
 A FastAPI server that scans one uploaded PDF per request. There's no public sign-up: accounts are created by the admin, and each account gets a daily scan limit so the Gemini quota can't be drained.
 
+### Run with Docker (recommended)
+
+Needs Docker Desktop and a `.env` file (copy `.env.example`).
+
 ```bash
-docker compose up -d db                       # starts Postgres
-python manage_users.py add you@example.com    # asks for a password
+docker compose up --build -d                                       # API + Postgres
+docker compose exec api python manage_users.py add you@example.com # asks for a password
+```
+
+### Run without Docker for the API
+
+```bash
+docker compose up -d db                       # still need Postgres
+python manage_users.py add you@example.com
 uvicorn api:app --reload
 ```
 
-Then open http://localhost:8000/docs, click **Authorize**, log in with that email and password, and try `/scan`.
+Either way, open http://localhost:8000/docs, click **Authorize**, log in with that email and password, and try `/scan`.
 
 | Endpoint | Auth | What it does |
 |---|---|---|
