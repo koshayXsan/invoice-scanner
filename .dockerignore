@@ -7,3 +7,4 @@ output/
 *.db
 *.xlsx
 .DS_Store
+frontend/

@@ -52,6 +52,17 @@ docker compose up --build -d                                       # API + Postg
 docker compose exec api python manage_users.py add you@example.com # asks for a password
 ```
 
+Docker Compose runs three containers: `db` (Postgres), `api` (FastAPI) and `web` (the Streamlit front end at http://localhost:8501).
+
+### Web front end
+
+`frontend/app.py` is a small Streamlit app that only talks to the API: log in, upload a PDF, see the fields and warnings, and browse past scans. It has no access to the database or the Gemini key. It finds the API through `API_URL`.
+
+```bash
+pip install -r frontend/requirements.txt
+API_URL=http://localhost:8000 streamlit run frontend/app.py
+```
+
 ### Run without Docker for the API
 
 ```bash
