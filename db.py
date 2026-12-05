@@ -12,6 +12,12 @@ load_dotenv()
 # only this URL changes.
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
 
+# Hosts like Render hand out plain postgres:// URLs. Point them at the psycopg driver.
+for prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(prefix):]
+        break
+
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(bind=engine)
