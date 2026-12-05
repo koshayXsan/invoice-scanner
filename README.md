@@ -85,7 +85,7 @@ Then open http://localhost:8501 for the web app, or http://localhost:8000/docs t
 
 - **API:** Render web service built from the root `Dockerfile`. Health check on `/health`.
 - **Front end:** a second Render web service built from `frontend/Dockerfile`, with `API_URL` pointing at the API.
-- **Database:** Neon Postgres. `DATABASE_URL` is set on the API service. Plain `postgresql://` URLs are converted to the psycopg driver automatically.
+- **Database:** Neon Postgres. `DATABASE_URL` is set on the API service. Plain `postgresql://` 
 - Every push to `main` redeploys both services.
 - Accounts on the live database are created from a local machine with `DATABASE_URL=<neon url> python manage_users.py add <user>`.
 
