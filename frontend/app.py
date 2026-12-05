@@ -70,7 +70,10 @@ def show_invoice(result, where):
         for key, label in FIELD_LABELS.items()
         if invoice.get(key) is not None
     ]
-    st.table(rows)
+    if rows:
+        st.table(rows)
+    else:
+        st.info("No invoice fields could be found in this file.")
 
     if result.get("used_ocr"):
         st.caption("This file was a scan, so the text was read with OCR.")

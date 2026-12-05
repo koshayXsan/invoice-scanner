@@ -4,6 +4,9 @@ from pydantic import BaseModel, Field
 
 
 class Invoice(BaseModel):
+    is_invoice: bool = Field(
+        True, description="False if the document is not an invoice or bill at all (e.g. a paper, letter or form)"
+    )
     po_number: Optional[str] = Field(None, description="Purchase order number")
     invoice_number: Optional[str] = None
     invoice_date: Optional[str] = Field(None, description="Invoice date in YYYY-MM-DD format")

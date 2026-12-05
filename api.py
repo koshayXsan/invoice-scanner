@@ -124,6 +124,12 @@ def scan(
         db.commit()
         raise HTTPException(status_code=502, detail="The extraction service failed, try again later")
 
+    if not invoice.is_invoice:
+        # Still counts toward the daily limit (Gemini was called), but isn't kept in history
+        record.status = "rejected"
+        db.commit()
+        raise HTTPException(status_code=422, detail="This doesn't look like an invoice")
+
     record.status = "done"
     record.invoice = invoice.model_dump()
     record.warnings = check_invoice(invoice)

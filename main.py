@@ -53,6 +53,10 @@ def main():
                 print("  scanned pages found, used OCR")
 
             invoice = extract_invoice(text)
+            if not invoice.is_invoice:
+                print("  SKIPPED: doesn't look like an invoice")
+                failed.append(pdf.name)
+                continue
             warnings = check_invoice(invoice)
         except Exception as e:
             # one bad file shouldn't stop the whole batch
@@ -62,10 +66,10 @@ def main():
 
         add_row(ws, invoice, pdf.name, warnings)
 
-        result = {"file": pdf.name, "invoice": invoice.model_dump(), "warnings": warnings}
+        result = {"file": pdf.name, "invoice": invoice.model_dump(exclude={"is_invoice"}), "warnings": warnings}
         (json_dir / f"{pdf.stem}.json").write_text(json.dumps(result, indent=2))
 
-        for field, value in invoice.model_dump().items():
+        for field, value in invoice.model_dump(exclude={"is_invoice"}).items():
             if value is not None:
                 print(f"  {field:18} {value}")
         for w in warnings:
@@ -73,9 +77,9 @@ def main():
         done += 1
 
     wb.save(args.excel)
-    print(f"\nDone: {done} processed, {len(failed)} failed. Saved to {args.excel}")
+    print(f"\nDone: {done} processed, {len(failed)} failed or skipped. Saved to {args.excel}")
     if failed:
-        print("Failed files: " + ", ".join(failed))
+        print("Failed or skipped: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

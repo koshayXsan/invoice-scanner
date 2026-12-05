@@ -10,6 +10,7 @@ PROMPT = """You are reading the text of one invoice. The text came from a PDF an
 may contain OCR mistakes.
 
 Fill in the fields from the invoice. Rules:
+- If the document is not an invoice or bill at all, set is_invoice to false and leave every other field null.
 - Only use what is actually on the invoice. If a field is missing, leave it null.
 - Amounts are plain numbers with no currency symbols or commas.
 - Dates must be in YYYY-MM-DD format.
