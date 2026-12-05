@@ -57,7 +57,7 @@ def main():
                 print("  SKIPPED: doesn't look like an invoice")
                 failed.append(pdf.name)
                 continue
-            warnings = check_invoice(invoice)
+            warnings = check_invoice(invoice, text)
         except Exception as e:
             # one bad file shouldn't stop the whole batch
             print(f"  FAILED: {e}")

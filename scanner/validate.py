@@ -7,6 +7,26 @@ IRN_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 # Allow small rounding differences on totals
 TOLERANCE = 1.0
 
+# Any number in the text, including 1,234.50 and Indian style 2,74,033.76
+NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+AMOUNT_FIELDS = {
+    "taxable_amount": "Taxable amount",
+    "cgst_amount": "CGST",
+    "sgst_amount": "SGST",
+    "igst_amount": "IGST",
+    "total_tax_amount": "Total tax",
+    "tcs_amount": "TCS",
+    "invoice_amount": "Invoice total",
+}
+ID_FIELDS = {
+    "invoice_number": "Invoice number",
+    "po_number": "PO number",
+    "vendor_gstin": "Vendor GSTIN",
+    "receiver_gstin": "Receiver GSTIN",
+    "irn_number": "IRN",
+}
+
 
 def _close(a, b):
     return abs(a - b) <= TOLERANCE
@@ -16,8 +36,41 @@ def _valid_gstin(value):
     return bool(value and GSTIN_RE.match(value))
 
 
-def check_invoice(inv):
-    """Return a list of warnings. An empty list means nothing looked wrong."""
+def check_grounding(inv, text):
+    """Flag values the model returned that don't appear anywhere in the document.
+
+    The model can fill a field by calculating it or guessing. Those values may
+    still be right, but the user should know they weren't printed on the invoice.
+    Dates and names are skipped since the model is asked to reformat them.
+    """
+    warnings = []
+
+    numbers = set()
+    for match in NUMBER_RE.findall(text):
+        try:
+            numbers.add(round(float(match.replace(",", "")), 2))
+        except ValueError:
+            pass
+
+    for field, label in AMOUNT_FIELDS.items():
+        value = getattr(inv, field)
+        if value is not None and round(value, 2) not in numbers:
+            warnings.append(f"{label} {value:,.2f} isn't in the document, it may have been calculated or misread")
+
+    squashed = re.sub(r"\s", "", text).upper()
+    for field, label in ID_FIELDS.items():
+        value = getattr(inv, field)
+        if value and re.sub(r"\s", "", value).upper() not in squashed:
+            warnings.append(f"{label} '{value}' isn't in the document, check it against the original")
+
+    return warnings
+
+
+def check_invoice(inv, text=None):
+    """Return a list of warnings. An empty list means nothing looked wrong.
+
+    Pass the document text to also check that values actually appear in it.
+    """
     warnings = []
 
     for label, value in [("Vendor GSTIN", inv.vendor_gstin), ("Receiver GSTIN", inv.receiver_gstin)]:
@@ -62,5 +115,8 @@ def check_invoice(inv):
         expected = inv.taxable_amount + (inv.total_tax_amount or 0) + (inv.tcs_amount or 0)
         if not _close(expected, inv.invoice_amount):
             warnings.append(f"Taxable + tax + TCS = {expected:.2f} but invoice amount is {inv.invoice_amount:.2f}")
+
+    if text:
+        warnings += check_grounding(inv, text)
 
     return warnings

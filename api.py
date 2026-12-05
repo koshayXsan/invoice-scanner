@@ -132,7 +132,7 @@ def scan(
 
     record.status = "done"
     record.invoice = invoice.model_dump()
-    record.warnings = check_invoice(invoice)
+    record.warnings = check_invoice(invoice, text)
     db.commit()
 
     return to_result(record)

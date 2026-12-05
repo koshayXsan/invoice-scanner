@@ -29,6 +29,7 @@ Browser ──► Streamlit front end ──► FastAPI service ──► Gemini
    - CGST + SGST + IGST adds up to the total tax
    - taxable amount + tax + TCS adds up to the invoice total
    - same state (from the GSTIN prefix) should mean CGST/SGST, different states should mean IGST
+   - every amount and ID the model returns must actually appear in the document text, so values the model calculated or guessed get flagged
 4. **Save.** The API stores each scan and its warnings in Postgres. The command-line tool writes one row per invoice to Excel (with a Warnings column) plus a JSON file per invoice, and if one PDF fails the rest of the batch still runs.
 
 ## Running it
@@ -85,7 +86,7 @@ Then open http://localhost:8501 for the web app, or http://localhost:8000/docs t
 
 - **API:** Render web service built from the root `Dockerfile`. Health check on `/health`.
 - **Front end:** a second Render web service built from `frontend/Dockerfile`, with `API_URL` pointing at the API.
-- **Database:** Neon Postgres. `DATABASE_URL` is set on the API service. Plain `postgresql://` 
+- **Database:** Neon Postgres. `DATABASE_URL` is set on the API service. Plain `postgresql://` URLs are converted to the psycopg driver automatically.
 - Every push to `main` redeploys both services.
 - Accounts on the live database are created from a local machine with `DATABASE_URL=<neon url> python manage_users.py add <user>`.
 
