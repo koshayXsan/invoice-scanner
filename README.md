@@ -39,6 +39,23 @@ python main.py invoice1.pdf invoice2.pdf --excel output/march.xlsx
 
 `--excel` appends to an existing workbook if it exists, so you can point it at a master sheet.
 
+## API
+
+There's also a small FastAPI server that does the same thing for one uploaded PDF.
+
+```bash
+uvicorn api:app --reload
+```
+
+Then open http://localhost:8000/docs to try it in the browser.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Returns `{"status": "ok"}` |
+| `POST /scan` | Upload a PDF, get back the extracted fields and any warnings as JSON |
+
+Errors: `400` if the file isn't a readable PDF, `413` if it's over 10 MB, `422` if no text could be found, `502` if the Gemini call fails.
+
 ## Notes
 
 - The files in `samples/` are made up. Don't run real invoices through the free Gemini tier, since free-tier data can be used by Google.

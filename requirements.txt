@@ -5,3 +5,6 @@ pillow
 pydantic
 openpyxl
 python-dotenv
+fastapi
+uvicorn
+python-multipart

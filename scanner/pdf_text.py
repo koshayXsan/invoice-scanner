@@ -14,12 +14,20 @@ def ocr_page(page, dpi=300):
     return pytesseract.image_to_string(img)
 
 
-def read_pdf(path):
-    """Return the text of every page, using OCR only for pages that need it."""
+def read_pdf(source):
+    """Return the text of every page, using OCR only for pages that need it.
+
+    source can be a file path or the raw bytes of a PDF (e.g. an upload).
+    """
+    if isinstance(source, bytes):
+        doc = pymupdf.open(stream=source, filetype="pdf")
+    else:
+        doc = pymupdf.open(source)
+
     pages = []
     ocr_used = False
 
-    with pymupdf.open(path) as doc:
+    with doc:
         for page in doc:
             text = page.get_text("text")
             if len(text.strip()) < MIN_TEXT_CHARS:
