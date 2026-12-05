@@ -41,20 +41,27 @@ python main.py invoice1.pdf invoice2.pdf --excel output/march.xlsx
 
 ## API
 
-There's also a small FastAPI server that does the same thing for one uploaded PDF.
+A FastAPI server that scans one uploaded PDF per request. There's no public sign-up: accounts are created by the admin, and each account gets a daily scan limit so the Gemini quota can't be drained.
 
 ```bash
+python manage_users.py add you@example.com    # asks for a password
 uvicorn api:app --reload
 ```
 
-Then open http://localhost:8000/docs to try it in the browser.
+Then open http://localhost:8000/docs, click **Authorize**, log in with that email and password, and try `/scan`.
 
-| Endpoint | What it does |
-|---|---|
-| `GET /health` | Returns `{"status": "ok"}` |
-| `POST /scan` | Upload a PDF, get back the extracted fields and any warnings as JSON |
+| Endpoint | Auth | What it does |
+|---|---|---|
+| `GET /health` | no | Returns `{"status": "ok"}` |
+| `POST /login` | no | Email + password, returns a JWT access token |
+| `GET /me` | yes | Your email and how many scans you've used today |
+| `POST /scan` | yes | Upload a PDF, get back the extracted fields and any warnings |
 
-Errors: `400` if the file isn't a readable PDF, `413` if it's over 10 MB, `422` if no text could be found, `502` if the Gemini call fails.
+- Passwords are hashed with Argon2. Tokens are signed with `JWT_SECRET` and expire after `TOKEN_MINUTES`.
+- Each user gets `DAILY_SCAN_LIMIT` scans per day (UTC), after which `/scan` returns `429`.
+- Other errors: `401` bad or expired token, `400` not a readable PDF, `413` over 10 MB, `422` no text found, `502` Gemini call failed.
+- `python manage_users.py disable <email>` turns off an account, `list` shows all accounts.
+- Users are stored in SQLite by default. Set `DATABASE_URL` to use another database.
 
 ## Notes
 
