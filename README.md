@@ -44,6 +44,7 @@ python main.py invoice1.pdf invoice2.pdf --excel output/march.xlsx
 A FastAPI server that scans one uploaded PDF per request. There's no public sign-up: accounts are created by the admin, and each account gets a daily scan limit so the Gemini quota can't be drained.
 
 ```bash
+docker compose up -d db                       # starts Postgres
 python manage_users.py add you@example.com    # asks for a password
 uvicorn api:app --reload
 ```
@@ -56,12 +57,15 @@ Then open http://localhost:8000/docs, click **Authorize**, log in with that emai
 | `POST /login` | no | Email + password, returns a JWT access token |
 | `GET /me` | yes | Your email and how many scans you've used today |
 | `POST /scan` | yes | Upload a PDF, get back the extracted fields and any warnings |
+| `GET /invoices` | yes | Your past scans, newest first |
+| `GET /invoices/{id}` | yes | One past scan in full |
 
 - Passwords are hashed with Argon2. Tokens are signed with `JWT_SECRET` and expire after `TOKEN_MINUTES`.
 - Each user gets `DAILY_SCAN_LIMIT` scans per day (UTC), after which `/scan` returns `429`.
 - Other errors: `401` bad or expired token, `400` not a readable PDF, `413` over 10 MB, `422` no text found, `502` Gemini call failed.
 - `python manage_users.py disable <email>` turns off an account, `list` shows all accounts.
-- Users are stored in SQLite by default. Set `DATABASE_URL` to use another database.
+- Data lives in Postgres (run with `docker compose`). Every scan is saved with its result, and users can only see their own scans. Asking for someone else's scan returns `404`, the same as a scan that doesn't exist.
+- Setting `DATABASE_URL=sqlite:///./app.db` still works for quick tests without Docker.
 
 ## Notes
 

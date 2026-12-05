@@ -32,10 +32,22 @@ app = FastAPI(title="Invoice Scanner API", lifespan=lifespan)
 
 
 class ScanResult(BaseModel):
+    id: int
     file: str
     used_ocr: bool
     invoice: Invoice
     warnings: list[str]
+    created_at: datetime
+
+
+class ScanSummary(BaseModel):
+    id: int
+    file: str
+    invoice_number: str | None
+    vendor_name: str | None
+    invoice_amount: float | None
+    warning_count: int
+    created_at: datetime
 
 
 class Token(BaseModel):
@@ -99,19 +111,70 @@ def scan(
 
     filename = file.filename or "upload.pdf"
 
-    # Count the scan before calling Gemini, since a failed call can still use quota
-    db.add(Scan(user_id=user.id, filename=filename))
+    # Save the scan before calling Gemini, since a failed call can still use quota
+    record = Scan(user_id=user.id, filename=filename, used_ocr=used_ocr)
+    db.add(record)
     db.commit()
 
     try:
         invoice = extract_invoice(text)
     except Exception as e:
         print(f"Extraction failed for {filename}: {e}")
+        record.status = "failed"
+        db.commit()
         raise HTTPException(status_code=502, detail="The extraction service failed, try again later")
 
+    record.status = "done"
+    record.invoice = invoice.model_dump()
+    record.warnings = check_invoice(invoice)
+    db.commit()
+
+    return to_result(record)
+
+
+def to_result(record):
     return ScanResult(
-        file=filename,
-        used_ocr=used_ocr,
-        invoice=invoice,
-        warnings=check_invoice(invoice),
+        id=record.id,
+        file=record.filename,
+        used_ocr=record.used_ocr,
+        invoice=Invoice(**record.invoice),
+        warnings=record.warnings or [],
+        created_at=record.created_at,
     )
+
+
+@app.get("/invoices", response_model=list[ScanSummary])
+def list_invoices(
+    limit: int = 50,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    limit = max(1, min(limit, 200))
+    records = db.scalars(
+        select(Scan)
+        .where(Scan.user_id == user.id, Scan.status == "done")
+        .order_by(Scan.created_at.desc())
+        .limit(limit)
+    )
+    return [
+        ScanSummary(
+            id=r.id,
+            file=r.filename,
+            invoice_number=r.invoice.get("invoice_number"),
+            vendor_name=r.invoice.get("vendor_name"),
+            invoice_amount=r.invoice.get("invoice_amount"),
+            warning_count=len(r.warnings or []),
+            created_at=r.created_at,
+        )
+        for r in records
+    ]
+
+
+@app.get("/invoices/{scan_id}", response_model=ScanResult)
+def get_invoice(scan_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    record = db.get(Scan, scan_id)
+    # Same 404 whether it doesn't exist or belongs to someone else,
+    # so users can't find out which ids exist
+    if record is None or record.user_id != user.id or record.status != "done":
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return to_result(record)

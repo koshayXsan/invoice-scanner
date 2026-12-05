@@ -1,13 +1,15 @@
 import os
 from datetime import datetime, timezone
+from typing import Optional
 
 from dotenv import load_dotenv
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, create_engine
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 load_dotenv()
 
-# SQLite for now. To move to Postgres later, only this URL changes.
+# Postgres in normal use (see docker-compose.yml). SQLite still works for quick tests,
+# only this URL changes.
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
@@ -34,12 +36,16 @@ class User(Base):
 
 
 class Scan(Base):
-    """One row per scan, used for the daily limit."""
+    """One row per scan. Counts toward the daily limit and keeps the result."""
     __tablename__ = "scans"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     filename: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending, done, failed
+    used_ocr: Mapped[bool] = mapped_column(Boolean, default=False)
+    invoice: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    warnings: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

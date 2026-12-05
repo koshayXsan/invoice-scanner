@@ -11,3 +11,4 @@ python-multipart
 sqlalchemy
 pyjwt
 pwdlib[argon2]
+psycopg[binary]
